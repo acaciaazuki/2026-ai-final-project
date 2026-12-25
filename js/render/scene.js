@@ -18,6 +18,7 @@ import {
   followCubeCamera,
   pitTarget,
 } from './cameras.js';
+import { skyTexture } from './garden.js';
 import { createGuides } from './guides.js';
 
 // 坑洞可以轉動視角的範圍（以預設視角為中心）
@@ -30,7 +31,7 @@ export function createView(container, { theme, quality, reducedMotion }) {
   container.append(renderer.domElement);
 
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color();
+  let sky = null; // 花園主題的天空，第一次用到時才畫
   const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 300);
 
   // 天空與地面的環境光，加上一盞產生陰影的平行光
@@ -62,6 +63,12 @@ export function createView(container, { theme, quality, reducedMotion }) {
   [controls.minPolarAngle, controls.maxPolarAngle] = PIT_POLAR_RANGE;
   controls.enabled = false;
 
+  // 霧的遠近跟著鏡頭的距離走，直向手機鏡頭拉得比較遠，地圖才不會變白
+  function fitFog() {
+    const distance = camera.position.length();
+    if (scene.fog) Object.assign(scene.fog, { near: distance * 1.35, far: distance * 3 });
+  }
+
   // 依世界擺放鏡頭；keepAngle 為 true 時保留玩家轉過的角度（例如視窗縮放時）
   function fitCamera(keepAngle = false) {
     if (world.type === 'pit') {
@@ -74,6 +81,7 @@ export function createView(container, { theme, quality, reducedMotion }) {
     } else {
       fitFlatCamera(camera, world);
     }
+    fitFog();
   }
 
   // ---------- 後製特效（Bloom） ----------
@@ -112,10 +120,19 @@ export function createView(container, { theme, quality, reducedMotion }) {
     sun.shadow.map = null;
 
     useBloom = currentQuality.bloom && themeUsesBloom(currentTheme);
+    board.setPlenty(currentQuality.shadows);
   }
 
   function applyTheme() {
-    scene.background.set(currentTheme.background);
+    if (currentTheme.sky) {
+      sky ??= skyTexture(...currentTheme.sky);
+      scene.background = sky;
+      scene.fog = new THREE.Fog(currentTheme.sky[1]); // 遠處的草地慢慢融進天空
+      if (world) fitFog();
+    } else {
+      scene.background = new THREE.Color(currentTheme.background);
+      scene.fog = null;
+    }
     hemisphere.color.set(currentTheme.hemisphere.sky);
     hemisphere.groundColor.set(currentTheme.hemisphere.ground);
     hemisphere.intensity = currentTheme.hemisphere.intensity;
@@ -124,6 +141,13 @@ export function createView(container, { theme, quality, reducedMotion }) {
     actors.applyTheme(currentTheme);
     guides.applyTheme(currentTheme);
     useBloom = currentQuality.bloom && themeUsesBloom(currentTheme);
+  }
+
+  // 花園的平面地圖外面還有樹和柵欄，陰影的範圍要大一點
+  function fitShadow() {
+    const half = currentTheme.sky && world?.type !== 'cube' ? 24 : 14;
+    Object.assign(sun.shadow.camera, { left: -half, right: half, top: half, bottom: -half });
+    sun.shadow.camera.updateProjectionMatrix();
   }
 
   // 依容器大小調整畫面與攝影機，避免畫面變形
@@ -145,6 +169,7 @@ export function createView(container, { theme, quality, reducedMotion }) {
     setTheme(next) {
       currentTheme = next;
       applyTheme();
+      fitShadow();
     },
 
     setQuality(name) {
@@ -164,6 +189,7 @@ export function createView(container, { theme, quality, reducedMotion }) {
       guides.build(world);
       controls.enabled = world.type === 'pit';
       sun.position.copy(SUN_POSITION);
+      fitShadow();
       fitCamera();
     },
 
@@ -186,6 +212,7 @@ export function createView(container, { theme, quality, reducedMotion }) {
       renderer.setAnimationLoop((time) => {
         const game = onFrame(time);
         actors.update(game, time, motionReduced);
+        board.update(time, motionReduced);
         // 立方體：鏡頭跟著蛇頭；平行光放在鏡頭那一側，看到的那一面才有光
         if (game && world.type === 'cube' && game.world === world) {
           followCubeCamera(camera, actors.headPosition, actors.headQuaternion);

@@ -4,7 +4,15 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>3Ｄ貪食蛇</title>
-    <link rel="icon" href="data:," />
+    <meta name="description" content="在花園裡玩的 3D 貪食蛇：平面、坑洞、立方體三種世界，手機和電腦都能玩。" />
+    <!-- 傳到 LINE 等聊天室時顯示的圖和說明 -->
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="3Ｄ貪食蛇" />
+    <meta property="og:description" content="在花園裡玩的 3D 貪食蛇：平面、坑洞、立方體三種世界，手機和電腦都能玩。" />
+    <meta property="og:url" content="https://acaciaazuki.github.io/2026-ai-final-project/" />
+    <meta property="og:image" content="https://acaciaazuki.github.io/2026-ai-final-project/share.jpg" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='34' r='26' fill='%2335b36a'/%3E%3Ccircle cx='22' cy='28' r='8' fill='%23fff'/%3E%3Ccircle cx='42' cy='28' r='8' fill='%23fff'/%3E%3Ccircle cx='23' cy='29' r='4'/%3E%3Ccircle cx='41' cy='29' r='4'/%3E%3Cpath d='M22 44q10 8 20 0' fill='none' stroke='%231f5a2b' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E" />
     <link rel="stylesheet" href="css/style.css" />
     <!-- three.js 放在專案裡，用 import map 讓程式可以直接 import 'three' -->
     <script type="importmap">
@@ -117,6 +125,10 @@
           <summary data-i18n="display.title">顯示設定</summary>
           <p class="setting-label" data-i18n="display.theme">主題</p>
           <div class="options" role="group" data-i18n-aria-label="display.theme" aria-label="主題">
+            <label class="option">
+              <input type="radio" name="theme" value="garden" />
+              <span data-i18n="theme.garden">花園</span>
+            </label>
             <label class="option">
               <input type="radio" name="theme" value="flat" />
               <span data-i18n="theme.flat">簡約扁平</span>

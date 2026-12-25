@@ -30,8 +30,14 @@ const DEFAULT_SETTINGS = {
   theme: DEFAULT_THEME,
   quality: null,
   reducedMotion: null,
+  gardenShown: false,
 };
 const settings = loadSettings(DEFAULT_SETTINGS);
+// 花園是後來才有的主題：以前玩過、停在舊預設「簡約扁平」的人，第一次先換成花園，之後照他選的
+if (!settings.gardenShown) {
+  if (settings.theme === 'flat') settings.theme = DEFAULT_THEME;
+  settings.gardenShown = true;
+}
 // 儲存的值可能來自舊版本或被手動修改過，不合法的值改回預設
 if (!LANGUAGES.includes(settings.language)) settings.language = null;
 if (!AVAILABLE_WORLDS.includes(settings.world)) settings.world = DEFAULT_SETTINGS.world;
@@ -272,11 +278,7 @@ function handleStateChange() {
         wrapRule: game.wrapRule,
         code: currentCode(),
       });
-      ui.announce(
-        game.wrapRule === null
-          ? t(`intro.${settings.world}`)
-          : t('intro.rule', { rule: t(`wrap.${game.wrapRule}`) }),
-      );
+      ui.announce(ui.introText(settings.world, game.wrapRule));
       break;
     case STATE.PLAYING:
       ui.showPlaying();

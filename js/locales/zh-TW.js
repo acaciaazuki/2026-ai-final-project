@@ -38,6 +38,7 @@ export default {
   'display.theme': '主題',
   'display.quality': '畫質',
   'display.reducedMotion': '減少動態效果',
+  'theme.garden': '花園',
   'theme.flat': '簡約扁平',
   'theme.neon': '霓虹',
   'theme.contrast': '高對比',
@@ -71,6 +72,8 @@ export default {
   'intro.rule': '本關：{rule}',
   'intro.pit': 'Q 上升、E 下降',
   'intro.cube': '← → 左轉、右轉',
+  'intro.pitTouch': '按下方按鈕上升、下降',
+  'intro.cubeTouch': '點左邊左轉，點右邊右轉',
   levelCode: '關卡代碼 {code}',
 
   // 暫停畫面

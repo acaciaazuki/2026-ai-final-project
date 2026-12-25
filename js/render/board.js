@@ -3,6 +3,7 @@
 // 與 world.toPosition() 座標系統對齊
 
 import * as THREE from 'three';
+import { createSurroundings, hedgeGeometry, lawnTexture, slabGeometry } from './garden.js';
 
 export function createBoard(scene, initialColors) {
   const group = new THREE.Group();
@@ -32,8 +33,38 @@ export function createBoard(scene, initialColors) {
   );
   const edgeMaterial = new THREE.LineBasicMaterial();
 
-  // 換主題時只更新材質的顏色，不用重建地圖
+  // 花園主題才會用到的東西：第一次用到時才建立
+  let garden = null; // 目前是花園主題時才有值
+  let kit = null;
+  let plenty = true; // 畫質低時，樹和花放少一點
+  let current = null; // 目前的世界，換到花園主題時要重建
+  function gardenKit() {
+    if (kit) return kit;
+    const plants = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85 });
+    const lawn = lawnTexture();
+    kit = {
+      plants,
+      lawn,
+      hedge: hedgeGeometry(),
+      slab: slabGeometry(),
+      soil: new THREE.MeshStandardMaterial({ roughness: 1 }),
+      sand: new THREE.MeshStandardMaterial({ roughness: 1, color: '#d9b779' }),
+      surroundings: createSurroundings(plants),
+    };
+    scene.add(kit.surroundings.group);
+    return kit;
+  }
+  // 草皮貼圖一份是 2×2 格，依地圖大小重複
+  function lawnMap(cols, rows) {
+    const map = gardenKit().lawn.clone();
+    map.repeat.set(cols / 2, rows / 2);
+    return map;
+  }
+
+  // 換主題時只更新材質的顏色；換到花園、或從花園換走時，形狀不一樣，要重建地圖
   function applyTheme(colors) {
+    const wasGarden = Boolean(garden);
+    garden = colors.name === 'garden' ? colors : null;
     wallMaterial.color.set(colors.wall);
     wallMaterial.emissive.set(colors.glow ? colors.wall : 0x000000);
     wallMaterial.emissiveIntensity = colors.glow * 0.25;
@@ -42,10 +73,13 @@ export function createBoard(scene, initialColors) {
     passageMaterial.emissiveIntensity = 1.1 + colors.glow;
     floorMaterial.color.set(colors.floor);
     gridMaterial.color.set(colors.grid);
-    pitWallMaterial.color.set(colors.wall);
-    rimMaterial.color.set(colors.wall);
+    pitWallMaterial.color.set(garden ? colors.soil : colors.wall);
+    pitWallMaterial.opacity = garden ? 0.92 : 0.18;
+    rimMaterial.color.set(garden ? '#f3ead8' : colors.wall);
     cubeMaterials.forEach((material, i) => material.color.set(colors.cubeFaces[i]));
     edgeMaterial.color.set(colors.edge);
+    if (garden) gardenKit().soil.color.set(colors.soil);
+    if (current && wasGarden !== Boolean(garden)) build(current);
   }
   applyTheme(initialColors);
 
@@ -56,10 +90,15 @@ export function createBoard(scene, initialColors) {
     for (const child of [...group.children]) {
       group.remove(child);
       if (child.isInstancedMesh) child.dispose();
-      if (child.geometry && child.geometry !== wallGeometry && child.geometry !== passageGeometry) {
-        child.geometry.dispose();
-      }
+      const shared = [wallGeometry, passageGeometry, kit?.hedge, kit?.slab];
+      if (child.geometry && !shared.includes(child.geometry)) child.geometry.dispose();
     }
+    for (const material of [floorMaterial, ...cubeMaterials]) {
+      material.map?.dispose();
+      material.map = null;
+      material.needsUpdate = true;
+    }
+    kit?.surroundings.clear();
   }
 
   // 依位置清單建立 InstancedMesh（同一種形狀批次繪製）
@@ -88,7 +127,22 @@ export function createBoard(scene, initialColors) {
   // ============ 主要渲染函式 ============
 
   function build(world) {
+    current = world;
     clear();
+    if (garden) {
+      const ground = { texture: null, color: garden.ground, plenty };
+      if (world.type === 'flat') {
+        floorMaterial.map = lawnMap(world.cols, world.rows);
+        kit.surroundings.build({ ...ground, width: world.cols, depth: world.rows, level: -0.02 });
+      } else if (world.type === 'pit') {
+        floorMaterial.map = lawnMap(world.cols, world.rows);
+        kit.surroundings.build({ ...ground, width: world.cols + 0.4, depth: world.rows + 0.4 });
+      } else {
+        const map = lawnMap(world.size, world.size);
+        cubeMaterials.forEach((material) => (material.map = map));
+        kit.surroundings.buildSky({ size: world.size, plenty });
+      }
+    }
     if (world.type === 'pit') buildPit(world);
     else if (world.type === 'cube') buildCube(world);
     else buildFlat(world);
@@ -100,7 +154,10 @@ export function createBoard(scene, initialColors) {
     const { cols, rows, wrap } = world;
 
     // 地板：整張地圖底部
-    const floor = new THREE.Mesh(new THREE.BoxGeometry(cols, 0.3, rows), floorMaterial);
+    const floor = new THREE.Mesh(
+      new THREE.BoxGeometry(cols, 0.3, rows),
+      garden ? [kit.soil, kit.soil, floorMaterial, kit.soil, kit.soil, kit.soil] : floorMaterial,
+    );
     floor.position.y = -0.15;
     floor.receiveShadow = true;
     group.add(floor);
@@ -117,7 +174,7 @@ export function createBoard(scene, initialColors) {
       const pz = z - rows / 2;
       gridPoints.push(-cols / 2, 0.01, pz, cols / 2, 0.01, pz);
     }
-    addLines(gridPoints);
+    if (!garden) addLines(gridPoints); // 花園的草皮本身就看得出格子
 
     // 牆壁與通道：地圖外圍
     // wrap.x：左右邊界是否穿牆
@@ -176,6 +233,29 @@ export function createBoard(scene, initialColors) {
       wallPositions.push({ x: pxRight, y: pyWall, z: pzTop });
       wallPositions.push({ x: pxLeft, y: pyWall, z: pzBottom });
       wallPositions.push({ x: pxRight, y: pyWall, z: pzBottom });
+    }
+
+    // 花園：牆是樹籬，通道是石板。左右兩邊的要轉 90 度，樹籬才會接成一條
+    if (garden) {
+      const stand = (list) => list.map((p) => ({ ...p, y: 0 }));
+      const alongX = wallPositions.filter((p) => Math.abs(p.z) > rows / 2);
+      const alongZ = wallPositions.filter((p) => Math.abs(p.z) <= rows / 2);
+      group.add(instanced(kit.hedge, kit.plants, stand(alongX)), instanced(kit.hedge, kit.plants, stand(alongZ), Math.PI / 2));
+      group.add(instanced(kit.slab, kit.plants, stand([...passagePositionsH, ...passagePositionsV])));
+      // 石板底下鋪一圈沙，遠遠就看得出這一邊可以穿過去
+      for (const [open, w, d, x, z] of [
+        [wrap.y, cols, 1.1, 0, rows / 2 + 0.55],
+        [wrap.y, cols, 1.1, 0, -rows / 2 - 0.55],
+        [wrap.x, 1.1, rows, cols / 2 + 0.55, 0],
+        [wrap.x, 1.1, rows, -cols / 2 - 0.55, 0],
+      ]) {
+        if (!open) continue;
+        const sand = new THREE.Mesh(new THREE.BoxGeometry(w, 0.02, d), kit.sand);
+        sand.position.set(x, 0, z);
+        sand.receiveShadow = true;
+        group.add(sand);
+      }
+      return;
     }
 
     // 添加至場景
@@ -326,5 +406,14 @@ export function createBoard(scene, initialColors) {
   }
 
   // ============ API ============
-  return { build, applyTheme };
+  return {
+    build,
+    applyTheme,
+    setPlenty(next) {
+      if (plenty === next) return;
+      plenty = next;
+      if (current && garden) build(current);
+    },
+    update: (time, still) => garden && kit.surroundings.update(time, still),
+  };
 }

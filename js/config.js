@@ -77,7 +77,7 @@ export const LEVEL_INTRO_MS = 1500;
 // maxPixelRatio：解析度倍率上限，手機上調低可以省下大量繪圖量
 export const QUALITY_LEVELS = {
   high: { shadows: true, shadowMapSize: 2048, bloom: true, maxPixelRatio: 2 },
-  low: { shadows: false, shadowMapSize: 512, bloom: false, maxPixelRatio: 1 },
+  low: { shadows: false, shadowMapSize: 512, bloom: false, maxPixelRatio: 1.5 },
 };
 
 // Bloom 參數：strength 強度、radius 擴散範圍、threshold 亮度門檻

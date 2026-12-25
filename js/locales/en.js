@@ -38,6 +38,7 @@ export default {
   'display.theme': 'Theme',
   'display.quality': 'Quality',
   'display.reducedMotion': 'Reduce motion',
+  'theme.garden': 'Garden',
   'theme.flat': 'Flat',
   'theme.neon': 'Neon',
   'theme.contrast': 'High contrast',
@@ -71,6 +72,8 @@ export default {
   'intro.rule': 'This level: {rule}',
   'intro.pit': 'Q to rise, E to sink',
   'intro.cube': '← → to turn left / right',
+  'intro.pitTouch': 'Use the buttons below to rise and sink',
+  'intro.cubeTouch': 'Tap left side to turn left, right side to turn right',
   levelCode: 'Level code {code}',
 
   // 暫停畫面

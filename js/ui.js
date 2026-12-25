@@ -50,6 +50,12 @@ export function createUI({ onStart, onMenuChange, onDisplayChange, onResume, onR
     };
   }
 
+  // 坑洞與立方體沒有穿牆規則，開局改提示專屬的操作；手機沒有鍵盤，說明不一樣
+  const introText = (worldType, wrapRule) =>
+    wrapRule === null
+      ? t(`intro.${worldType}${isTouch ? 'Touch' : ''}`)
+      : t('intro.rule', { rule: t(`wrap.${wrapRule}`) });
+
   // 主選單的操作說明依世界切換；改 data-i18n 讓切換語言時也跟著更新
   function setMenuHint(world) {
     const hint = $('menu-hint');
@@ -87,6 +93,8 @@ export function createUI({ onStart, onMenuChange, onDisplayChange, onResume, onR
   pauseButton.addEventListener('click', onPause);
 
   return {
+    introText,
+
     // 目前這局的世界；回主選單時傳入 null
     setActiveWorld(type) {
       pitActive = type === 'pit';
@@ -145,9 +153,7 @@ export function createUI({ onStart, onMenuChange, onDisplayChange, onResume, onR
         world: t(`world.${worldType}`),
         difficulty: t(`difficulty.${difficulty}`),
       });
-      // 坑洞與立方體沒有穿牆規則，改提示專屬的操作
-      $('intro-rule').textContent =
-        wrapRule === null ? t(`intro.${worldType}`) : t('intro.rule', { rule: t(`wrap.${wrapRule}`) });
+      $('intro-rule').textContent = introText(worldType, wrapRule);
       $('intro-code').textContent = t('levelCode', { code });
       showScreen('intro');
       stage.focus({ preventScroll: true });

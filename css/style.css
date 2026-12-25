@@ -18,7 +18,7 @@
 
 /* 簡約扁平：跟著系統的深色模式 */
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme="neon"]):not([data-theme="contrast"]) {
+  :root:not([data-theme="garden"]):not([data-theme="neon"]):not([data-theme="contrast"]) {
     --color-bg: #15181c;
     --color-surface: #252a31;
     --color-text: #e8eaed;
@@ -29,6 +29,20 @@
     --color-overlay: rgba(21, 24, 28, 0.6);
     --color-error: #ff8a80;
   }
+}
+
+:root[data-theme="garden"] {
+  --color-bg: #f3f8e4;
+  --color-surface: #fffdf4;
+  --color-text: #1d3318;
+  --color-muted: #4a5b45;
+  --color-accent: #2c7a34;
+  --color-accent-text: #ffffff;
+  --color-border: #cfe0b4;
+  --color-overlay: rgba(255, 253, 244, 0.12);
+  --color-error: #b3261e;
+  --radius: 14px;
+  --panel-shadow: 0 18px 40px -16px rgba(30, 60, 20, 0.45);
 }
 
 :root[data-theme="neon"] {
@@ -140,6 +154,17 @@ body {
   gap: 6px;
 }
 
+/* 花園的背景很熱鬧，分數列和標題要有底色才看得清楚 */
+:root[data-theme="garden"] .hud,
+:root[data-theme="garden"] .title {
+  background: rgba(255, 253, 244, 0.92);
+}
+
+:root[data-theme="garden"] .title {
+  padding: 4px 12px;
+  border-radius: var(--radius);
+}
+
 .hud-label {
   color: var(--color-muted);
   font-size: 0.9rem;
@@ -173,6 +198,7 @@ body {
 }
 
 .lang-button {
+  min-height: 44px;
   padding: 6px 12px;
   border: var(--border-width) solid var(--color-border);
   border-radius: var(--radius);
@@ -270,7 +296,7 @@ body {
 
 .option span {
   display: block;
-  padding: 8px 4px;
+  padding: 10px 4px;
   border: var(--border-width) solid var(--color-border);
   border-radius: var(--radius);
   cursor: pointer;
@@ -304,6 +330,7 @@ body {
   background: var(--color-bg);
   color: var(--color-text);
   font: inherit;
+  font-size: 16px; /* 小於 16px，iPhone 點了會自動放大畫面 */
   text-transform: uppercase;
 }
 

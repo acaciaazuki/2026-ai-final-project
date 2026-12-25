@@ -1,9 +1,33 @@
-// 3D 主題：簡約扁平（跟著系統淺色／深色）、霓虹（Bloom 發光）、高對比無障礙
+// 3D 主題：花園（預設，有草皮、樹籬、樹和蝴蝶）、簡約扁平（跟著系統淺色／深色）、霓虹（Bloom 發光）、高對比無障礙
 // 這裡只有純資料，不依賴 DOM 或 three.js，方便用 Node 測試
 
 // 立方體 6 個面的底色，依序為 +x、-x、+y、-y、+z、-z（BoxGeometry 的面順序）
 // 每個面的底色略有不同，玩家才看得出跨到哪一面
 export const THEMES = {
+  garden: {
+    name: 'garden',
+    background: '#9ed8f2',
+    sky: ['#7cc7ee', '#fdf0cf'],
+    ground: '#86c565',
+    floor: '#a4dc72',
+    soil: '#8a5c3a',
+    grid: '#5d9c48',
+    wall: '#ffffff',
+    passage: '#ffffff',
+    obstacle: '#ffffff',
+    snakeHead: '#35b36a',
+    snakeBody: '#7ad86f',
+    snakeStripe: '#fff0a6',
+    food: '#ffffff',
+    eye: '#ffffff',
+    pupil: '#111111',
+    // 立方體六面像六塊不同季節的草地
+    cubeFaces: ['#ffc7d8', '#ffd98a', '#a4dc72', '#c9b8f5', '#a8e4e6', '#ffb98a'],
+    edge: '#7a5a3c',
+    hemisphere: { sky: '#e8f6ff', ground: '#9cc27a', intensity: 1.35 },
+    sun: 2.4,
+    glow: 0,
+  },
   flatLight: {
     name: 'flat',
     background: '#f2f4f6',
@@ -84,11 +108,12 @@ export const THEMES = {
 };
 
 // 設定裡可選的主題
-export const THEME_NAMES = ['flat', 'neon', 'contrast'];
-export const DEFAULT_THEME = 'flat';
+export const THEME_NAMES = ['garden', 'flat', 'neon', 'contrast'];
+export const DEFAULT_THEME = 'garden';
 
 // 依主題名稱取得配色；簡約扁平會跟著系統的淺色／深色
 export function resolveTheme(themeName, prefersDark = false) {
+  if (themeName === 'garden') return THEMES.garden;
   if (themeName === 'neon') return THEMES.neon;
   if (themeName === 'contrast') return THEMES.contrast;
   return prefersDark ? THEMES.flatDark : THEMES.flatLight;
